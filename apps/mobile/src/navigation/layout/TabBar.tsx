@@ -19,6 +19,7 @@ import { XStack, YStack } from "tamagui";
 import { GlassView } from "@/ui/effects/glass-view";
 
 import {
+  getMapTabBarBottomOffset,
   getTabBarBottomOffset,
   getTabBarMetrics,
   TAB_BAR_BORDER_WIDTH,
@@ -46,10 +47,11 @@ export function TabBar({
   state,
 }: TabBarProps) {
   const insets = useSafeAreaInsets();
-  const bottomInset = getTabBarBottomOffset(
-    insets.bottom,
-    Platform.OS === "android" ? "android" : "ios",
-  );
+  const platform = Platform.OS === "android" ? "android" : "ios";
+  const bottomInset =
+    state.routes[state.index]?.name === "index"
+      ? getMapTabBarBottomOffset(insets.bottom, platform)
+      : getTabBarBottomOffset(insets.bottom, platform);
   const metrics = getTabBarMetrics(SCREEN_WIDTH, state.routes.length);
   const activeTabIndex = useSharedValue(state.index);
 
