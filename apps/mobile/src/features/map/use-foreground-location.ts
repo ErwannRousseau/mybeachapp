@@ -32,7 +32,6 @@ export function useForegroundLocation() {
 
       const position = await getCurrentDevicePosition();
       setDevicePosition([position.coords.longitude, position.coords.latitude]);
-      setLocationFeedback(t("activities.home.locationFound"));
     } catch {
       setLocationFeedback(t("activities.home.locationUnavailable"));
     } finally {

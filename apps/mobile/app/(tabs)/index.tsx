@@ -17,7 +17,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { YStack } from "tamagui";
+import { XStack, YStack } from "tamagui";
 import { formatActivityStartTime } from "@/src/features/activities/activity-presentation";
 import { ActivityCard } from "@/src/features/activities/components/activity-card";
 import { ActivityMapLayer } from "@/src/features/activities/components/activity-map-layer";
@@ -98,7 +98,7 @@ export default function HomeScreen() {
       <YStack bg="$background" flex={1}>
         <MapView
           attribution
-          attributionPosition={{ bottom: ornamentBottom, right: 12 }}
+          attributionPosition={{ bottom: ornamentBottom, left: 12 }}
           compass
           compassPosition={{ right: 12, top: insets.top + 76 }}
           logo={false}
@@ -126,14 +126,13 @@ export default function HomeScreen() {
               <YStack
                 accessibilityLabel={t("activities.home.devicePosition")}
                 accessibilityRole="image"
-                bg="$surface"
-                borderColor="$accent"
+                bg="$mutedForeground"
+                borderColor="$surface"
                 borderWidth={2}
-                p="$xs"
+                height={18}
                 rounded="$full"
-              >
-                <YStack bg="$accent" height="$2" rounded="$full" width="$2" />
-              </YStack>
+                width={18}
+              />
             </Marker>
           ) : null}
           {selectedPlace ? (
@@ -162,13 +161,19 @@ export default function HomeScreen() {
           gap="$md"
           l="$md"
           mb="$3.5"
+          pointerEvents="box-none"
           position="absolute"
           r="$md"
           z={10}
         >
-          <YStack items="flex-end" self="flex-end">
+          <XStack
+            gap="$xs"
+            items="center"
+            pointerEvents="box-none"
+            self="flex-end"
+          >
             {locationFeedback ? (
-              <FloatingSurface maxW={280} mb="$sm" p="$sm">
+              <FloatingSurface maxW={220} p="$sm">
                 <Text
                   accessibilityLiveRegion="polite"
                   accessibilityRole="alert"
@@ -179,18 +184,19 @@ export default function HomeScreen() {
               </FloatingSurface>
             ) : null}
             <Button
-              accessibilityLabel={t("activities.home.locate")}
-              fullWidth={false}
+              accessibilityLabel={t(
+                isLocating
+                  ? "activities.home.locating"
+                  : "activities.home.locate",
+              )}
+              accessibilityState={{ busy: isLocating }}
               icon={LocateFixed}
               loading={isLocating}
-              loadingLabel={t("activities.home.locating")}
               onPress={locateDevice}
-              size="sm"
+              size="icon"
               variant="surface"
-            >
-              {t("activities.home.locate")}
-            </Button>
-          </YStack>
+            />
+          </XStack>
 
           {selectedActivity ? (
             <ActivityCard

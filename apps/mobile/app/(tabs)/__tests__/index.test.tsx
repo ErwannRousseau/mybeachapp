@@ -141,7 +141,11 @@ describe("HomeScreen", () => {
     expect(queryByText(root, "Carte prête pour les activités proches.")).toBe(
       undefined,
     );
-    expect(queryByText(root, "Me localiser")).toBeDefined();
+    expect(
+      root.container.queryAll(
+        (node) => node.props.accessibilityLabel === "Me localiser",
+      ),
+    ).not.toHaveLength(0);
     expect(Location.getForegroundPermissionsAsync).not.toHaveBeenCalled();
     expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
     expect(Location.getCurrentPositionAsync).not.toHaveBeenCalled();
@@ -180,7 +184,9 @@ describe("HomeScreen", () => {
     expect(findByType(root, "MapLibreMarker").props.lngLat).toEqual([
       -2.2137, 47.2735,
     ]);
-    expect(queryByText(root, "Position affichée sur la carte.")).toBeDefined();
+    expect(
+      queryByText(root, "Position affichée sur la carte."),
+    ).toBeUndefined();
   });
 
   test("keeps Pilot Zone discovery usable when permission is denied", async () => {
@@ -242,13 +248,21 @@ describe("HomeScreen", () => {
     try {
       await pressLocate(root);
 
-      expect(queryByText(root, "Localisation…")).toBeDefined();
+      expect(
+        root.container.queryAll(
+          (node) => node.props.accessibilityLabel === "Localisation…",
+        ),
+      ).not.toHaveLength(0);
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(10_000);
       });
 
-      expect(queryByText(root, "Localisation…")).toBeUndefined();
+      expect(
+        root.container.queryAll(
+          (node) => node.props.accessibilityLabel === "Me localiser",
+        ),
+      ).not.toHaveLength(0);
       expect(
         queryByText(root, "Position indisponible. Recherche un lieu."),
       ).toBeDefined();

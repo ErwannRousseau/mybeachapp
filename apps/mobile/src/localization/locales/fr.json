@@ -33,7 +33,6 @@
       "locate": "Me localiser",
       "locating": "Localisation…",
       "locationDenied": "Localisation refusée. Recherche un lieu.",
-      "locationFound": "Position affichée sur la carte.",
       "locationUnavailable": "Position indisponible. Recherche un lieu.",
       "placeSearch": {
         "accessibilityLabel": "Rechercher un lieu",
