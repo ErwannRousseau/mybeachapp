@@ -60,6 +60,7 @@ const config: ExpoConfig = {
     ],
     "expo-font",
     "expo-secure-store",
+    "expo-status-bar",
     [
       "expo-splash-screen",
       {

@@ -7,13 +7,13 @@ Applies to `apps/mobile`.
 ## Stack
 
 - Expo Router app.
-- Expo SDK 56: read the exact versioned docs at <https://docs.expo.dev/versions/v56.0.0/> before writing Expo code.
+- Expo SDK 58: read the exact versioned docs at <https://docs.expo.dev/versions/v58.0.0/> before writing Expo code.
 - React Native with Tamagui.
 - Use Expo-compatible APIs and libraries.
 
 ## Local Commands
 
-- `bun run dev` starts iOS on `iPhone 17 Pro`.
+- `bun run dev` starts iOS on the simulator selected by Expo.
 - `bun run ios:18` and `bun run dev:ios18` target `iPhone 16`.
 - `bun run dev:android` and `bun run open:android` target `Medium_Phone_API_35`.
 - `bun run open:ios18` starts `iPhone 16` without the bundler.
@@ -86,7 +86,7 @@ Before finishing mobile changes:
 - `cd apps/mobile && bun run typecheck`
 - `cd apps/mobile && bun run test`
 
-Expo SDK 56 note: this repo uses Bun isolated installs. `expo-doctor` may report
+Expo SDK 58 note: this repo uses Bun isolated installs. `expo-doctor` may report
 duplicate native dependencies for identical Expo package versions installed in
 Bun's `.bun` store under different peer contexts. Treat only that specific
 duplicate-dependencies check as expected when `expo prebuild --clean` and

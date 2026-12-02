@@ -39,7 +39,12 @@ const tabIcons = {
   profile: UserCircle,
 } as const;
 
-export function TabBar({ descriptors, navigation, state }: TabBarProps) {
+export function TabBar({
+  descriptors,
+  emitter,
+  navigateToTab,
+  state,
+}: TabBarProps) {
   const insets = useSafeAreaInsets();
   const bottomInset = getTabBarBottomOffset(
     insets.bottom,
@@ -109,9 +114,10 @@ export function TabBar({ descriptors, navigation, state }: TabBarProps) {
             {state.routes.map((route, index) => (
               <TabBarItem
                 descriptors={descriptors}
+                emitter={emitter}
                 index={index}
                 key={route.key}
-                navigation={navigation}
+                navigateToTab={navigateToTab}
                 route={route}
                 selectedIndex={state.index}
               />
@@ -125,16 +131,18 @@ export function TabBar({ descriptors, navigation, state }: TabBarProps) {
 
 type TabBarItemProps = {
   descriptors: TabBarProps["descriptors"];
+  emitter: TabBarProps["emitter"];
   index: number;
-  navigation: TabBarProps["navigation"];
+  navigateToTab: TabBarProps["navigateToTab"];
   route: TabBarProps["state"]["routes"][number];
   selectedIndex: number;
 };
 
 function TabBarItem({
   descriptors,
+  emitter,
   index,
-  navigation,
+  navigateToTab,
   route,
   selectedIndex,
 }: TabBarItemProps) {
@@ -144,16 +152,16 @@ function TabBarItem({
   const Icon = tabIcons[route.name as keyof typeof tabIcons] ?? Circle;
 
   const handlePress = useCallback(() => {
-    const event = navigation.emit({
+    const event = emitter.emit({
       canPreventDefault: true,
       target: route.key,
       type: "tabPress",
     });
 
     if (!focused && !event.defaultPrevented) {
-      navigation.navigate(route.name, route.params);
+      navigateToTab(route.key);
     }
-  }, [focused, navigation, route.key, route.name, route.params]);
+  }, [emitter, focused, navigateToTab, route.key]);
 
   return (
     <Pressable
