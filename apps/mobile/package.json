@@ -80,7 +80,7 @@
     "dev": "bun run ios",
     "dev:android": "expo run:android --device \"Medium_Phone_API_35\"",
     "dev:ios18": "expo run:ios --device \"iPhone 16\"",
-    "ios": "expo run:ios --device \"iPhone 17 Pro\"",
+    "ios": "expo run:ios",
     "ios:18": "expo run:ios --device \"iPhone 16\"",
     "native:prebuild": "expo prebuild --platform all",
     "native:prebuild:android": "expo prebuild --platform android",

@@ -13,7 +13,7 @@ Applies to `apps/mobile`.
 
 ## Local Commands
 
-- `bun run dev` starts iOS on `iPhone 17 Pro`.
+- `bun run dev` starts iOS on the simulator selected by Expo.
 - `bun run ios:18` and `bun run dev:ios18` target `iPhone 16`.
 - `bun run dev:android` and `bun run open:android` target `Medium_Phone_API_35`.
 - `bun run open:ios18` starts `iPhone 16` without the bundler.
