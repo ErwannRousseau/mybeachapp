@@ -369,7 +369,6 @@ EXPO_PUBLIC_CONVEX_URL=https://<deployment>.convex.cloud
 EXPO_PUBLIC_CONVEX_SITE_URL=https://<deployment>.convex.site
 EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=434244613471-2qh4iolluj86n6d8otil2hs4ic071h72.apps.googleusercontent.com
 EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=
-EXPO_PUBLIC_MAP_PROVIDER=placeholder
 ```
 
 These variables are public and bundled into the Expo app.

@@ -2,6 +2,7 @@ import type { ExpoConfig } from "expo/config";
 
 const locationWhenInUsePermission =
   "Autorise My Beach App à utiliser ta position pour centrer la carte.";
+const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
 
 const config: ExpoConfig = {
   android: {
@@ -9,6 +10,15 @@ const config: ExpoConfig = {
       backgroundColor: "#F8FBFA",
       foregroundImage: "./assets/adaptive-icon.png",
     },
+    ...(googleMapsApiKey
+      ? {
+          config: {
+            googleMaps: {
+              apiKey: googleMapsApiKey,
+            },
+          },
+        }
+      : {}),
     package: "app.mybeach.mobile",
   },
   assetBundlePatterns: ["**/*"],
@@ -17,10 +27,14 @@ const config: ExpoConfig = {
     tsconfigPaths: true,
     typedRoutes: true,
   },
+  extra: {
+    googleMapsApiKeyConfigured: Boolean(googleMapsApiKey),
+  },
   icon: "./assets/icon.png",
   ios: {
     appleTeamId: "98FD594FLL",
     bundleIdentifier: "app.mybeach.mobile",
+    deploymentTarget: "18.0",
     supportsTablet: true,
     usesAppleSignIn: true,
   },
@@ -36,7 +50,7 @@ const config: ExpoConfig = {
   platforms: ["ios", "android"],
   plugins: [
     "expo-router",
-    "@maplibre/maplibre-react-native",
+    "expo-maps",
     [
       "expo-location",
       {

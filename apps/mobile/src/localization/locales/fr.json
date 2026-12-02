@@ -34,6 +34,8 @@
       "locating": "Localisation…",
       "locationDenied": "Localisation refusée. Recherche un lieu.",
       "locationUnavailable": "Position indisponible. Recherche un lieu.",
+      "mapUnavailable": "La carte est momentanément indisponible.",
+      "mapUnavailableHint": "Passe à la liste pour découvrir les activités autour de toi.",
       "placeSearch": {
         "accessibilityLabel": "Rechercher un lieu",
         "attribution": "Sources : IGN et API Découpage administratif",

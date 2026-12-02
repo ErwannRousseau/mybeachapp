@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  getMapTabBarBottomOffset,
   getTabBarBottomOffset,
   getTabBarMetrics,
   TAB_BAR_BORDER_WIDTH,
@@ -29,6 +30,11 @@ describe("TabBar layout helpers", () => {
   it("preserves the approved iOS safe-area placement", () => {
     expect(getTabBarBottomOffset(34, "ios")).toBe(26);
     expect(getTabBarBottomOffset(0, "ios")).toBe(10);
+  });
+
+  it("leaves space below the map tab bar for the Apple Maps attribution", () => {
+    expect(getMapTabBarBottomOffset(34, "ios")).toBe(58);
+    expect(getMapTabBarBottomOffset(24, "android")).toBe(24);
   });
 
   it("keeps the Android bar above system navigation", () => {

@@ -1,9 +1,10 @@
 import type { ActivitySummary } from "@mybeachapp/shared/activities/types";
 import { useQuery } from "convex/react";
 import * as Location from "expo-location";
+import type { CameraMoveEvent } from "expo-maps";
 import { act, createElement, useImperativeHandle } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-
+import type { NativeMapMarker } from "../../../src/features/map/native-map.types";
 import {
   findByProp,
   findByText,
@@ -13,8 +14,8 @@ import {
 } from "../../../test/render-with-tamagui";
 import HomeScreen from "../index";
 
-const maplibre = vi.hoisted(() => ({
-  easeTo: vi.fn(),
+const nativeMap = vi.hoisted(() => ({
+  setCameraPosition: vi.fn(),
 }));
 
 vi.mock("expo-router", () => ({
@@ -41,27 +42,38 @@ vi.mock("convex/react", () => ({
   useQuery: vi.fn(),
 }));
 
-vi.mock("@maplibre/maplibre-react-native", () => ({
-  Camera: function MockCamera({
+vi.mock("@/src/features/map/native-map-availability", () => ({
+  isNativeMapAvailable: true,
+}));
+
+vi.mock("@/src/features/map/native-map", () => ({
+  NativeMap: function MockNativeMap({
     ref,
     ...props
   }: Record<string, unknown> & { ref?: React.Ref<unknown> }) {
-    useImperativeHandle(ref, () => ({ easeTo: maplibre.easeTo }));
-    return createElement("MapLibreCamera", props);
+    useImperativeHandle(ref, () => ({
+      setCameraPosition: nativeMap.setCameraPosition,
+    }));
+    return createElement("NativeMap", props);
   },
-  GeoJSONSource: ({
-    children,
-    ref: _ref,
-    ...props
-  }: React.PropsWithChildren<Record<string, unknown>>) =>
-    createElement("MapLibreGeoJSONSource", props, children),
-  Layer: (props: Record<string, unknown>) =>
-    createElement("MapLibreLayer", props),
-  Map: ({ children, ...props }: React.PropsWithChildren) =>
-    createElement("MapLibreMap", props, children),
-  Marker: ({ children, ...props }: React.PropsWithChildren) =>
-    createElement("MapLibreMarker", props, children),
 }));
+
+type NativeMapProps = {
+  initialCameraPosition: {
+    coordinates: { latitude: number; longitude: number };
+    zoom: number;
+  };
+  markers: NativeMapMarker[];
+  onCameraMove: (event: CameraMoveEvent) => void;
+  onMarkerPress: (id: string) => void;
+  onMapPress: () => void;
+};
+
+function nativeMapNode(root: Awaited<ReturnType<typeof renderWithTamagui>>) {
+  return {
+    props: findByType(root, "NativeMap").props as NativeMapProps,
+  };
+}
 
 function locationPermission(
   status: Location.PermissionStatus,
@@ -103,6 +115,17 @@ const openActivity: ActivitySummary = {
   title: "Beach-volley",
 };
 
+const nearbyActivity: ActivitySummary = {
+  ...openActivity,
+  id: "activity-nearby",
+  location: {
+    ...openActivity.location,
+    latitude: 47.2661,
+    longitude: -2.3439,
+  },
+  title: "Pétanque",
+};
+
 beforeEach(() => {
   vi.mocked(useQuery).mockReset();
   vi.mocked(useQuery).mockImplementation((...args) =>
@@ -111,7 +134,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  maplibre.easeTo.mockReset();
+  nativeMap.setCameraPosition.mockReset();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -121,25 +144,15 @@ describe("HomeScreen", () => {
     vi.clearAllMocks();
   });
 
-  test("opens on the keyless Liberty map inside the real tab shell", async () => {
+  test("starts on the pilot zone without requesting device location", async () => {
     const root = await renderWithTamagui(<HomeScreen />);
-    const map = findByType(root, "MapLibreMap");
-    const camera = findByType(root, "MapLibreCamera");
 
-    expect(map.props).toMatchObject({
-      attribution: true,
-      logo: false,
-      mapStyle: "https://tiles.openfreemap.org/styles/liberty",
-    });
-    expect(camera.props.initialViewState).toEqual({
-      center: [-2.3242, 47.2591],
+    expect(nativeMapNode(root).props.initialCameraPosition).toEqual({
+      coordinates: { latitude: 47.2591, longitude: -2.3242 },
       zoom: 11.5,
     });
     expect(findByProp(root, "placeholder").props.placeholder).toBe(
       "Ville, plage ou adresse",
-    );
-    expect(queryByText(root, "Carte prête pour les activités proches.")).toBe(
-      undefined,
     );
     expect(
       root.container.queryAll(
@@ -151,7 +164,7 @@ describe("HomeScreen", () => {
     expect(Location.getCurrentPositionAsync).not.toHaveBeenCalled();
   });
 
-  test("requests foreground permission and recenters on the device position", async () => {
+  test("requests permission and recenters after a one-shot location succeeds", async () => {
     vi.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(
       locationPermission(Location.PermissionStatus.UNDETERMINED),
     );
@@ -177,19 +190,23 @@ describe("HomeScreen", () => {
     expect(Location.getForegroundPermissionsAsync).toHaveBeenCalledOnce();
     expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalledOnce();
     expect(Location.getCurrentPositionAsync).toHaveBeenCalledOnce();
-    expect(findByType(root, "MapLibreCamera").props).toMatchObject({
-      center: [-2.2137, 47.2735],
+    expect(nativeMap.setCameraPosition).toHaveBeenCalledWith({
+      coordinates: { latitude: 47.2735, longitude: -2.2137 },
+      duration: 600,
       zoom: 14,
     });
-    expect(findByType(root, "MapLibreMarker").props.lngLat).toEqual([
-      -2.2137, 47.2735,
-    ]);
+    expect(nativeMapNode(root).props.markers).toContainEqual(
+      expect.objectContaining({
+        coordinates: { latitude: 47.2735, longitude: -2.2137 },
+        id: "device-position",
+      }),
+    );
     expect(
       queryByText(root, "Position affichée sur la carte."),
     ).toBeUndefined();
   });
 
-  test("keeps Pilot Zone discovery usable when permission is denied", async () => {
+  test("keeps discovery usable when foreground permission is refused", async () => {
     vi.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(
       locationPermission(Location.PermissionStatus.DENIED),
     );
@@ -199,10 +216,7 @@ describe("HomeScreen", () => {
 
     expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
     expect(Location.getCurrentPositionAsync).not.toHaveBeenCalled();
-    expect(findByType(root, "MapLibreCamera").props.initialViewState).toEqual({
-      center: [-2.3242, 47.2591],
-      zoom: 11.5,
-    });
+    expect(nativeMap.setCameraPosition).not.toHaveBeenCalled();
     expect(findByProp(root, "placeholder").props.placeholder).toBe(
       "Ville, plage ou adresse",
     );
@@ -211,7 +225,7 @@ describe("HomeScreen", () => {
     ).toBeDefined();
   });
 
-  test("keeps Pilot Zone discovery usable when location fails", async () => {
+  test("keeps discovery usable when one-shot location fails", async () => {
     vi.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(
       locationPermission(Location.PermissionStatus.GRANTED),
     );
@@ -223,10 +237,7 @@ describe("HomeScreen", () => {
     await pressLocate(root);
 
     expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
-    expect(findByType(root, "MapLibreCamera").props.initialViewState).toEqual({
-      center: [-2.3242, 47.2591],
-      zoom: 11.5,
-    });
+    expect(nativeMap.setCameraPosition).not.toHaveBeenCalled();
     expect(findByProp(root, "placeholder").props.placeholder).toBe(
       "Ville, plage ou adresse",
     );
@@ -235,7 +246,7 @@ describe("HomeScreen", () => {
     ).toBeDefined();
   });
 
-  test("stops locating when the device position never resolves", async () => {
+  test("stops locating when the one-shot device position times out", async () => {
     vi.useFakeTimers();
     vi.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(
       locationPermission(Location.PermissionStatus.GRANTED),
@@ -245,33 +256,26 @@ describe("HomeScreen", () => {
     );
     const root = await renderWithTamagui(<HomeScreen />);
 
-    try {
-      await pressLocate(root);
+    await pressLocate(root);
+    expect(
+      root.container.queryAll(
+        (node) => node.props.accessibilityLabel === "Localisation…",
+      ),
+    ).not.toHaveLength(0);
 
-      expect(
-        root.container.queryAll(
-          (node) => node.props.accessibilityLabel === "Localisation…",
-        ),
-      ).not.toHaveLength(0);
+    await act(async () => vi.advanceTimersByTimeAsync(10_000));
 
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(10_000);
-      });
-
-      expect(
-        root.container.queryAll(
-          (node) => node.props.accessibilityLabel === "Me localiser",
-        ),
-      ).not.toHaveLength(0);
-      expect(
-        queryByText(root, "Position indisponible. Recherche un lieu."),
-      ).toBeDefined();
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(
+      root.container.queryAll(
+        (node) => node.props.accessibilityLabel === "Me localiser",
+      ),
+    ).not.toHaveLength(0);
+    expect(
+      queryByText(root, "Position indisponible. Recherche un lieu."),
+    ).toBeDefined();
   });
 
-  test("re-centers the map and positions a provisional GPS Pin", async () => {
+  test("selects a search result and adds its provisional marker", async () => {
     vi.useFakeTimers();
     vi.stubGlobal(
       "fetch",
@@ -281,15 +285,9 @@ describe("HomeScreen", () => {
           url.hostname === "geo.api.gouv.fr"
             ? [
                 {
-                  centre: {
-                    coordinates: [-2.3225, 47.2599],
-                    type: "Point",
-                  },
+                  centre: { coordinates: [-2.3225, 47.2599], type: "Point" },
                   code: "44132",
-                  departement: {
-                    code: "44",
-                    nom: "Loire-Atlantique",
-                  },
+                  departement: { code: "44", nom: "Loire-Atlantique" },
                   nom: "Pornichet",
                 },
               ]
@@ -324,77 +322,117 @@ describe("HomeScreen", () => {
       }),
     );
 
-    expect(maplibre.easeTo).toHaveBeenCalledWith({
-      center: [-2.3225, 47.2599],
+    expect(nativeMap.setCameraPosition).toHaveBeenCalledWith({
+      coordinates: { latitude: 47.2599, longitude: -2.3225 },
       duration: 600,
       zoom: 14,
     });
-    expect(findByType(root, "MapLibreMarker").props.lngLat).toEqual([
-      -2.3225, 47.2599,
-    ]);
-    expect(findByText(root, "GPS")).toBeDefined();
+    expect(nativeMapNode(root).props.markers).toContainEqual(
+      expect.objectContaining({
+        coordinates: { latitude: 47.2599, longitude: -2.3225 },
+        id: "provisional-place",
+      }),
+    );
   });
 
-  test("queries only the latest settled viewport after the debounce", async () => {
+  test("queries only the latest settled native map viewport", async () => {
     vi.useFakeTimers();
     const root = await renderWithTamagui(<HomeScreen />);
-    const map = findByType(root, "MapLibreMap");
+    const map = nativeMapNode(root);
 
     expect(vi.mocked(useQuery).mock.calls.at(-1)?.[1]).toBe("skip");
-
     act(() => {
-      map.props.onRegionDidChange({
-        nativeEvent: { bounds: [-2.5, 47.2, -2.3, 47.35] },
+      map.props.onCameraMove({
+        bearing: 0,
+        coordinates: { latitude: 47.27, longitude: -2.38 },
+        latitudeDelta: 0.3,
+        longitudeDelta: 0.3,
+        tilt: 0,
+        zoom: 11,
       });
-      map.props.onRegionDidChange({
-        nativeEvent: { bounds: [-2.45, 47.21, -2.31, 47.34] },
+      map.props.onCameraMove({
+        bearing: 0,
+        coordinates: { latitude: 47.275, longitude: -2.38 },
+        latitudeDelta: 0.13,
+        longitudeDelta: 0.14,
+        tilt: 0,
+        zoom: 12,
       });
       vi.advanceTimersByTime(299);
     });
     expect(vi.mocked(useQuery).mock.calls.at(-1)?.[1]).toBe("skip");
 
-    await act(async () => {
-      vi.advanceTimersByTime(1);
-    });
+    await act(async () => vi.advanceTimersByTimeAsync(1));
 
-    expect(vi.mocked(useQuery).mock.calls.at(-1)?.[1]).toEqual({
-      east: -2.31,
-      north: 47.34,
-      south: 47.21,
-      west: -2.45,
-    });
+    const bounds = vi.mocked(useQuery).mock.calls.at(-1)?.[1];
+    expect(bounds).toMatchObject({ south: 47.21 });
+    expect(bounds).toMatchObject({ east: expect.closeTo(-2.31) });
+    expect(bounds).toMatchObject({ north: expect.closeTo(47.34) });
+    expect(bounds).toMatchObject({ west: expect.closeTo(-2.45) });
   });
 
-  test("opens an activity preview without propagating its press", async () => {
-    vi.mocked(useQuery).mockReturnValue([openActivity]);
+  test("selects an activity marker and clears its preview on map press", async () => {
+    vi.useFakeTimers();
     const root = await renderWithTamagui(<HomeScreen />);
-    const map = findByType(root, "MapLibreMap");
-    const source = findByType(root, "MapLibreGeoJSONSource");
-    const stopPropagation = vi.fn();
+    const map = nativeMapNode(root);
 
     await act(async () => {
-      await source.props.onPress({
-        nativeEvent: {
-          features: [
-            {
-              geometry: {
-                coordinates: [-2.344, 47.266],
-                type: "Point",
-              },
-              properties: { activityId: "activity-open" },
-              type: "Feature",
-            },
-          ],
-        },
-        stopPropagation,
+      map.props.onCameraMove({
+        bearing: 0,
+        coordinates: { latitude: 47.25, longitude: -2.4 },
+        latitudeDelta: 0.3,
+        longitudeDelta: 0.4,
+        tilt: 0,
+        zoom: 14,
       });
+      await vi.advanceTimersByTimeAsync(300);
     });
 
-    expect(stopPropagation).toHaveBeenCalledOnce();
+    const visibleMap = nativeMapNode(root);
+    expect(visibleMap.props.markers).toContainEqual(
+      expect.objectContaining({ id: "activity-open" }),
+    );
+    act(() => visibleMap.props.onMarkerPress("activity-open"));
     expect(findByText(root, "Beach-volley")).toBeTruthy();
     expect(findByText(root, "2 / 8")).toBeTruthy();
 
-    act(() => map.props.onPress());
+    act(() => visibleMap.props.onMapPress());
     expect(queryByText(root, "Beach-volley")).toBeUndefined();
+  });
+
+  test("expands a cluster when its marker is selected", async () => {
+    vi.useFakeTimers();
+    vi.mocked(useQuery).mockReturnValue([openActivity, nearbyActivity]);
+    const root = await renderWithTamagui(<HomeScreen />);
+    const map = nativeMapNode(root);
+
+    await act(async () => {
+      map.props.onCameraMove({
+        bearing: 0,
+        coordinates: { latitude: 47.25, longitude: -2.4 },
+        latitudeDelta: 0.3,
+        longitudeDelta: 0.4,
+        tilt: 0,
+        zoom: 11,
+      });
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    const cluster = nativeMapNode(root).props.markers.find(({ id }) =>
+      id.startsWith("cluster:"),
+    );
+    expect(cluster).toBeDefined();
+    act(() => nativeMapNode(root).props.onMarkerPress(cluster?.id ?? ""));
+
+    expect(nativeMap.setCameraPosition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        coordinates: cluster?.coordinates,
+        duration: 300,
+        zoom: expect.any(Number),
+      }),
+    );
+    expect(nativeMap.setCameraPosition.mock.calls[0]?.[0].zoom).toBeGreaterThan(
+      11,
+    );
   });
 });

@@ -22,6 +22,15 @@ export function getTabBarBottomOffset(
   return Math.max(bottomInset - 8, IOS_MIN_BOTTOM_OFFSET);
 }
 
+export function getMapTabBarBottomOffset(
+  bottomInset: number,
+  platform: TabBarPlatform = isAndroid() ? "android" : "ios",
+) {
+  const offset = getTabBarBottomOffset(bottomInset, platform);
+  // Keep the native Apple Maps attribution visible below the tab bar.
+  return platform === "ios" ? offset + 32 : offset;
+}
+
 export function getTabBarMetrics(screenWidth: number, routeCount: number) {
   const tabCount = Math.max(routeCount, 1);
   const containerWidth = screenWidth - TAB_BAR_WIDTH_OFFSET;
