@@ -9,7 +9,7 @@ export type BlurTargetProps = {
 };
 
 export function BlurTargetProvider({ children }: BlurTargetProps) {
-  const targetRef = React.useRef<View | null>(null);
+  const targetRef = React.useRef<React.ComponentRef<typeof View> | null>(null);
 
   return (
     <BlurTargetContext.Provider value={targetRef}>

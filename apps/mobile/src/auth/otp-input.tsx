@@ -7,7 +7,7 @@ import { Input as TamaguiInput, XStack, YStack } from "tamagui";
 
 import { Button } from "@/ui/button";
 
-type FocusableInput = {
+type FocusableInput = React.ComponentRef<typeof TamaguiInput> & {
   blur: () => void;
   focus: () => void;
 };
